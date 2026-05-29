@@ -143,6 +143,9 @@ api_secrets.py
 /token/
 *api_token*.json
 
+# Editor junk
+tempCodeRunnerFile.py
+
 # Spyder project settings
 .spyderproject
 .spyproject
