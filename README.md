@@ -1,191 +1,161 @@
 # Speech-Recognition-PKM
 
-Voice-command recognition for controlling a robot in Indonesian, built for a
-**PKM-KC** (Program Kreativitas Mahasiswa – Karsa Cipta) project. The system
-records short spoken commands, classifies them with an MFCC + SVM model, and
-sends the matching motion command to a microcontroller (ESP32 / Arduino) over
-a serial link.
+> Pengenalan perintah suara Bahasa Indonesia untuk mengontrol robot — dibuat untuk proyek PKM-KC.
 
-> The repo also contains a separate **voice-to-voice** experiment
-> (Indonesian speech → translation → Korean text-to-speech) under
-> [`voice-to-voice/`](voice-to-voice/).
+[![Status](https://img.shields.io/badge/status-active-brightgreen)]()
+[![License](https://img.shields.io/badge/license-GPLv3-blue)]()
+
+Repo: [github.com/LvnnnX/Speech-Recognition-PKM](https://github.com/LvnnnX/Speech-Recognition-PKM)
 
 ---
 
-## Commands
+## Tentang
 
-The classifier is trained on nine Indonesian motion commands:
+Sistem ini merekam perintah suara singkat dalam Bahasa Indonesia (maju, belok
+kiri, stop, dst.), mengklasifikasikannya dengan model MFCC + SVM, lalu
+mengirim perintah gerak yang sesuai ke mikrokontroler (ESP32 / Arduino) lewat
+serial. Dibuat sebagai bagian dari proyek PKM-KC (Karsa Cipta).
 
-| key | command              | meaning         |
+Repo juga memuat eksperimen terpisah **voice-to-voice** (suara Indonesia →
+terjemahan → text-to-speech Korea) di folder [`voice-to-voice/`](voice-to-voice/).
+
+## Fitur
+
+- Klasifikasi 9 perintah gerak Bahasa Indonesia (8 arah + `other`/noise)
+- Ekstraksi fitur audio MFCC (librosa) + klasifikasi SVM (scikit-learn)
+- Generator dataset: rekam sampel berlabel langsung dari mikrofon
+- Integrasi robot: kirim perintah ke ESP32 / Arduino via serial
+- Eksperimen voice-to-voice: STT Indonesia → translate → TTS Korea
+
+### Perintah
+
+| key | command              | arti            |
 | --- | -------------------- | --------------- |
-| `m` | `maju`               | forward         |
-| `b` | `belok_kiri`         | turn left       |
-| `k` | `belok_kanan`        | turn right      |
-| `s` | `serong_kiri`        | strafe left     |
-| `r` | `serong_kanan`       | strafe right    |
-| `t` | `stop`               | stop            |
-| `p` | `putar_balik_kiri`   | U-turn left     |
-| `l` | `putar_balik_kanan`  | U-turn right    |
-| `o` | `other`              | noise / unknown |
+| `m` | `maju`               | maju            |
+| `b` | `belok_kiri`         | belok kiri      |
+| `k` | `belok_kanan`        | belok kanan     |
+| `s` | `serong_kiri`        | serong kiri     |
+| `r` | `serong_kanan`       | serong kanan    |
+| `t` | `stop`               | berhenti        |
+| `p` | `putar_balik_kiri`   | putar balik kiri |
+| `l` | `putar_balik_kanan`  | putar balik kanan |
+| `o` | `other`              | noise / lainnya |
 
----
+## Tech stack
 
-## How It Works
+| Layer | Tools |
+| --- | --- |
+| Audio I/O | PyAudio, wave, soundfile |
+| Ekstraksi fitur | librosa (MFCC) |
+| Model | scikit-learn (SVM + StandardScaler) |
+| Link hardware | pyserial → ESP32 / Arduino |
+| Eksperimen voice-to-voice | SpeechRecognition (Google STT), gTTS, OpenAI |
 
-```text
-mic ─► record 3s WAV (PyAudio)
-        │
-        ▼
-   MFCC features (librosa, 100 coeffs, mean-pooled)
-        │
-        ▼
-   StandardScaler ─► SVM classifier (scikit-learn)
-        │
-        ▼
-   predicted command ─► serial write ─► ESP32 / Arduino ─► motors
-```
+## Screenshot / Demo
 
-The model reportedly reaches **>80% accuracy** on the recorded dataset
-(see [Roadmap](#roadmap)). A deep-learning variant (Keras/TensorFlow) was also
-explored.
+<!-- Tambahkan confusion matrix / classification report dari model_maker.ipynb -->
+<!-- ![Confusion matrix](docs/confusion_matrix.png) -->
 
----
-
-## Repository Structure
+Pipeline:
 
 ```text
-Speech-Recognition-PKM/
-├── audio_dataset_generator.py   # record labelled command samples to dataset/
-├── audio_dataset_generator.ipynb
-├── model_maker.ipynb            # MFCC extraction + SVM training + evaluation
-├── voice_recognition.py         # load SVM + scaler, predict from the mic
-├── voice_authentication.py      # speaker-ID sketch (see Notes)
-├── serial_client.py             # threaded serial reader (robot integration)
-├── test-serial.py               # mic → predict → send command to ESP32
-├── test-serial-paralel.py       # threaded variant of the above
-├── paralelaudio.py              # AssemblyAI realtime STT (WIP)
-├── openai_connector.py          # OpenAI completion helper (legacy SDK)
-├── rename_file.py               # dataset file housekeeping
-├── requirements.txt
-├── LICENSE                      # GPL-3.0
-└── voice-to-voice/              # separate ID-speech → Korean-TTS experiment
-    ├── main.py                  # Google STT → translate → Korean TTS
-    ├── tts_kor.py               # gTTS Korean playback
-    ├── openai_connector.py
-    ├── mp3_to_wav_converter.py
-    └── ...
+mic ─► rekam 3s WAV (PyAudio)
+        │
+        ▼
+   MFCC (librosa, 100 koef, mean-pooled)
+        │
+        ▼
+   StandardScaler ─► SVM (scikit-learn)
+        │
+        ▼
+   perintah ─► serial write ─► ESP32 / Arduino ─► motor
 ```
 
-> Generated artifacts (`dataset/`, `model/`, `excel/`, `logs/`, `*.h5`, `tmp/`)
-> are **not** committed — they are produced by the scripts below.
+## Mulai cepat
 
----
-
-## Requirements
-
-- **OS**: Windows (uses `PyAudio` + `pywin32`; serial ports like `COM4`)
-- **Python**: 3.10 / 3.11
-- **Microphone** for recording and live inference
-- **Microcontroller** (ESP32 / Arduino) on a serial port for robot control
+Prasyarat: Python 3.10/3.11, mikrofon. Untuk kontrol robot: ESP32 / Arduino di
+port serial (mis. `COM4`).
 
 ```bash
-git clone https://github.com/LvnnnX/Speech-Recognition-PKM
+# clone
+git clone https://github.com/LvnnnX/Speech-Recognition-PKM.git
 cd Speech-Recognition-PKM
+
+# install
 pip install -r requirements.txt
 ```
 
-> Some scripts need external credentials that are **not** in the repo:
-> `openai_connector.py` reads `token/api_token.json` and `paralelaudio.py`
-> imports `api_secrets.ASSEMBLYAI_API`. See [Configuration](#configuration).
+> OS: dikembangkan di Windows (pakai `PyAudio` + `pywin32` + port serial gaya `COM4`).
 
----
+## Konfigurasi & kredensial
 
-## Usage
+Sebagian skrip butuh kredensial eksternal yang **tidak** ikut di repo. Buat
+secara lokal:
 
-### 1. Record a dataset
+| File | Dipakai oleh | Isi |
+| --- | --- | --- |
+| `token/api_token.json` | `openai_connector.py` | `{ "OpenAI_API": "your-key" }` |
+| `api_secrets.py` | `paralelaudio.py` | `ASSEMBLYAI_API = "your-key"` |
 
-Records 3-second clips per command into `dataset/<command>/`:
+> Kedua path sudah di-`.gitignore`. Jangan pernah commit key asli.
 
-```bash
-python audio_dataset_generator.py
-```
-
-It prompts before each command and counts down so you can get ready. Defaults
-to 20 samples per command (50 for `other`).
-
-### 2. Train the model
-
-Open and run [`model_maker.ipynb`](model_maker.ipynb). It extracts MFCC
-features, fits a `StandardScaler` + SVM, evaluates with a confusion matrix and
-classification report, and saves:
+## Struktur folder
 
 ```text
-model/svm_model_speech_recognition.pkl
-model/svm_scaler_speech_recognition.pkl
+Speech-Recognition-PKM/
+├─ audio_dataset_generator.py   # rekam sampel perintah berlabel ke dataset/
+├─ model_maker.ipynb            # ekstraksi MFCC + training SVM + evaluasi
+├─ voice_recognition.py         # load SVM + scaler, prediksi dari mic
+├─ serial_client.py             # serial reader threaded (integrasi robot)
+├─ test-serial.py               # mic → prediksi → kirim perintah ke ESP32
+├─ test-serial-paralel.py       # varian threaded
+├─ paralelaudio.py              # STT realtime AssemblyAI (WIP)
+├─ openai_connector.py          # helper OpenAI (SDK legacy)
+├─ requirements.txt
+├─ LICENSE                      # GPL-3.0
+└─ voice-to-voice/              # eksperimen suara ID → TTS Korea
 ```
 
-### 3. Predict from the microphone
+> Artefak hasil generate (`dataset/`, `model/`, `excel/`, `logs/`, `*.h5`,
+> `tmp/`) tidak ikut di-commit — dibuat oleh skrip di bawah.
 
-```bash
-python voice_recognition.py   # runs the mic check; call main() to loop predictions
-```
+## Cara pakai
 
-### 4. Drive the robot
+| Command | Fungsi |
+| --- | --- |
+| `python audio_dataset_generator.py` | rekam dataset (3 dtk/sampel ke `dataset/<perintah>/`) |
+| `model_maker.ipynb` | ekstrak MFCC, latih SVM, simpan `.pkl` ke `model/` |
+| `python voice_recognition.py` | cek mikrofon; panggil `main()` untuk loop prediksi |
+| `python test-serial.py` | rekam → prediksi → tulis perintah via serial |
 
-With an ESP32 / Arduino connected (adjust the port, e.g. `COM4`):
+## Hardware
 
-```bash
-python test-serial.py
-```
-
-This records, predicts a command, and writes the command key over serial.
-
----
-
-## Configuration
-
-Credentials are intentionally kept out of version control. Create them locally:
-
-`token/api_token.json` (for `openai_connector.py`):
-
-```json
-{ "OpenAI_API": "your-openai-key" }
-```
-
-`api_secrets.py` (for `paralelaudio.py`):
-
-```python
-ASSEMBLYAI_API = "your-assemblyai-key"
-```
-
-> Both paths are git-ignored. Never commit real keys.
-
----
+Hubungkan ESP32 / Arduino ke port serial dan sesuaikan port (mis. `COM4`) serta
+baud rate di skrip serial. `test-serial.py` merekam suara, memprediksi
+perintah, lalu mengirim key perintah ke board untuk menggerakkan motor.
 
 ## Roadmap
 
-- [x] Record voice dataset
-- [x] Train SVM model (reported >80% accuracy)
-- [ ] Train a deep-learning model
-- [ ] Add more noise/`other` samples for robustness
-- [ ] End-to-end tests (mic → prediction → serial)
+- [x] Rekam dataset suara
+- [x] Latih model SVM (dilaporkan >80% akurasi)
+- [ ] Latih model deep learning
+- [ ] Tambah sampel noise/`other` untuk robustness
+- [ ] Test end-to-end (mic → prediksi → serial)
 
----
+## Kontribusi
 
-## Notes & Caveats
+PR welcome. Buka issue dulu buat perubahan besar.
 
-- The play loop and serial code target a **Windows + ESP32** setup; ports and
-  device names are hard-coded in a few scripts and may need editing.
-- `serial_client.py` references modules from a larger robotics codebase
-  (`lib.BrainDead_Models`, `src.state`, `config`) that are **not** included
-  here, so it won't run standalone in this repo.
-- `voice_authentication.py` imports a `speaker_recognition` module that is not
-  present — treat it as a sketch, not working code.
-- `openai_connector.py` uses the legacy `openai.Completion` API with
-  `text-davinci-003`, which is deprecated.
+## Catatan & caveat
 
----
+- `serial_client.py` mengacu ke modul dari codebase robotik yang lebih besar
+  (`lib.BrainDead_Models`, `src.state`, `config`) yang tidak disertakan di sini,
+  jadi belum bisa jalan standalone.
+- `voice_authentication.py` mengimpor modul `speaker_recognition` yang tidak ada
+  — anggap sebagai sketch, bukan kode jalan.
+- `openai_connector.py` masih pakai API legacy `openai.Completion` +
+  `text-davinci-003` yang sudah deprecated.
 
-## License
+## Lisensi
 
-Released under the [GNU GPL v3.0](LICENSE).
+[GPL-3.0](LICENSE) © 2026 Pande Gede Dani Wismagatha
