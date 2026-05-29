@@ -1,6 +1,7 @@
 # Membaca input dari robot bagian bawah (Arduino via Serial)
 import serial
 import threading
+import time
 
 from lib.BrainDead_Models.models.generated.transform_pb2 import Transform
 from src.state import CurrentState
@@ -64,9 +65,9 @@ class SerialClient(AbstractGut):
             self.channel = serial.Serial(self.com_port, self.baud_rate)
             self.thread = threading.Thread(target=self.loop, args=())
             self.thread.start()
-        except:
-            print("Failed to connect to gut, retrying after 3s")
-            sleep(3)
+        except Exception as e:
+            print(f"Failed to connect to gut ({e}), retrying after 3s")
+            time.sleep(3)
             return self.start()
         # self.thread.join()
 

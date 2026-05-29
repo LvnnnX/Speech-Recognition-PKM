@@ -1,14 +1,20 @@
 from voice_recognition import *
 from threading import Thread
+import argparse
 import time
 import serial
 import serial.tools.list_ports
+
+parser = argparse.ArgumentParser(description="Mic -> SVM prediction -> serial command (threaded, rolling buffer).")
+parser.add_argument("--port", default="COM3", help="Serial port of the board (default: COM3)")
+parser.add_argument("--baud", type=int, default=115200, help="Baud rate (default: 115200)")
+args = parser.parse_args()
+
 ports = serial.tools.list_ports.comports()
 serialInst = serial.Serial()
 
-# ser = serial.serial('/dev/tty.usbmodem14101', baudrate=9600)
-serialInst.baudrate = 115200
-serialInst.port = "COM3"
+serialInst.baudrate = args.baud
+serialInst.port = args.port
 serialInst.open()
 
 if not os.path.exists(os.path.join(ROOT, 'tmp')):
