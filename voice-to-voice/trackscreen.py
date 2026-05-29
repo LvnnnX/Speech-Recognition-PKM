@@ -25,7 +25,7 @@ def get_phantom_data():
             play(sound)
         else:
             return
-    except:
+    except Exception:
         pass
 
 
@@ -46,7 +46,7 @@ def get_hp(hp_stats,next_hp):
                 return int(text)
             else:
                 return 999
-    except:
+    except Exception:
         return 999
     return 999
 
